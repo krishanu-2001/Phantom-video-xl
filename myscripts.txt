@@ -1,0 +1,19 @@
+python train_cooking_lora.py     --ckpt_dir /hdd1/aj/Wan2.1-T2V-1.3B  \
+--phantom_ckpt /hdd1/aj/Phantom-Wan-Models/Phantom-Wan-1.3B.pth \
+--data_dir /hdd1/aj/cooking_32     --use_huggingface
+
+python train_cooking_lora.py \
+    --task s2v-1.3B \
+    --ckpt_dir /hdd1/aj/Wan2.1-T2V-1.3B \
+    --phantom_ckpt /hdd1/aj/Phantom-Wan-Models/Phantom-Wan-1.3B.pth \
+    --data_dir /hdd1/aj/cooking_32 \
+    --captions_file /hdd1/aj/cooking_32/caption.json \
+    --output_dir ./checkpoints/cooking_lora \
+    --lora_rank 16 \
+    --lora_alpha 32.0 \
+    --batch_size 1 \
+    --num_epochs 10 \
+    --learning_rate 1e-4 \
+    --frame_num 81 \
+    --size 832*480 \
+    --save_every 5

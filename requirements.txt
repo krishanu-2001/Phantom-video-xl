@@ -15,3 +15,7 @@ flash_attn
 gradio>=5.0.0
 numpy>=1.23.5,<2
 xfuser>=0.4.1
+# Video reading backends (install at least one)
+decord  # Recommended: faster video loading
+# av  # Alternative: PyAV for torchvision video reading (uncomment if needed)
+# datasets  # For HuggingFace dataset support (uncomment if needed)

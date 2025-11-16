@@ -1,0 +1,456 @@
+#!/usr/bin/env python3
+"""
+LoRA training script for Phantom model using Howto100M_DataLoader from fine_tuning_script.py.
+
+This script:
+1. Loads data using Howto100M_DataLoader from fine_tuning_script.py
+2. Encodes videos with VAE and text with T5 encoder
+3. Trains LoRA adapters using flow matching loss
+4. Saves LoRA checkpoints periodically
+
+Usage:
+    python train_lora_howto100m.py \
+        --task s2v-1.3B \
+        --ckpt_dir /hdd1/aj/Wan2.1-T2V-1.3B \
+        --phantom_ckpt /hdd1/aj/Phantom-Wan-1.3B.pth \
+        --data_dir /hdd1/aj/cooking_32 \
+        --output_dir ./checkpoints/howto100m_lora \
+        --lora_rank 16 \
+        --batch_size 1 \
+        --num_epochs 10 \
+        --learning_rate 1e-4
+"""
+
+import argparse
+import json
+import logging
+import os
+import sys
+
+import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader
+from tqdm import tqdm
+
+import phantom_wan
+from phantom_wan.configs import WAN_CONFIGS
+from phantom_wan.modules.model import WanModel
+from phantom_wan.modules.t5 import T5EncoderModel
+from phantom_wan.modules.vae import WanVAE
+from phantom_wan.modules.lora import apply_lora_to_model, save_lora_weights
+from phantom_wan.utils.fm_solvers_unipc import FlowUniPCMultistepScheduler
+
+# Import Howto100M_DataLoader from fine_tuning_script.py
+from fine_tuning_script import Howto100M_DataLoader
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+
+def flow_matching_loss(
+    model: WanModel,
+    video_latents: torch.Tensor,
+    text_embeddings: list,
+    timesteps: torch.Tensor,
+    scheduler: FlowUniPCMultistepScheduler,
+    seq_len: int,
+    device: torch.device
+) -> torch.Tensor:
+    """
+    Compute flow matching loss for training.
+    
+    Flow matching uses velocity prediction instead of noise prediction.
+    
+    Note: The model expects a list of unbatched video latents (each without batch dimension).
+    We split the batch and process each sample individually, then combine the results.
+    """
+    batch_size = video_latents.shape[0]
+    
+    # Sample noise
+    noise = torch.randn_like(video_latents)
+    
+    # Convert t to model timestep format (0-1000)
+    model_timesteps = (timesteps * scheduler.config.num_train_timesteps).long()
+    model_timesteps = torch.clamp(model_timesteps, 0, scheduler.config.num_train_timesteps - 1)
+    
+    # Process each sample in the batch separately
+    # The model expects a list where each element is a single video (without batch dim)
+    preds = []
+    targets = []
+    
+    for i in range(batch_size):
+        # Get single video latent: [C, F, H, W]
+        video_latent = video_latents[i]  # Remove batch dimension
+        noise_sample = noise[i]
+        t = timesteps[i].item()  # Scalar
+        
+        # Interpolate between clean video and noise (flow matching)
+        noisy_latent = (1 - t) * video_latent + t * noise_sample
+        
+        # Model expects list of unbatched videos
+        # text_embeddings[i] is already a list of tensors (one per caption)
+        pred = model(
+            [noisy_latent],  # List with single unbatched video
+            t=model_timesteps[i:i+1],  # Keep as tensor for model
+            context=text_embeddings[i],  # Already a list of tensors from T5 encoder
+            seq_len=seq_len
+        )[0]
+        
+        # Target velocity is the difference between noise and clean video
+        target_velocity = noise_sample - video_latent
+        
+        preds.append(pred)
+        targets.append(target_velocity)
+    
+    # Stack predictions and targets for loss computation
+    preds = torch.stack(preds)
+    targets = torch.stack(targets)
+    
+    # MSE loss
+    loss = nn.functional.mse_loss(preds, targets)
+    
+    return loss
+
+
+def train_epoch(
+    model: WanModel,
+    dataloader: DataLoader,
+    optimizer: torch.optim.Optimizer,
+    scheduler: FlowUniPCMultistepScheduler,
+    device: torch.device,
+    seq_len: int,
+    epoch: int
+):
+    """Train for one epoch."""
+    model.train()
+    total_loss = 0.0
+    skipped_batches = 0
+    processed_batches = 0
+    
+    pbar = tqdm(dataloader, desc=f"Epoch {epoch}")
+    for batch_idx, batch in enumerate(pbar):
+        # Skip empty batches (all videos in batch were corrupted)
+        if batch is None:
+            skipped_batches += 1
+            continue
+        
+        # Move to device
+        video_latents = batch['video_latents'].to(device)
+        text_embeddings = batch['text_embeddings']
+        
+        # Sample random timesteps [0, 1]
+        timesteps = torch.rand(video_latents.shape[0], device=device)
+        
+        # Compute loss
+        loss = flow_matching_loss(
+            model, video_latents, text_embeddings, timesteps,
+            scheduler, seq_len, device
+        )
+        
+        # Backward pass
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+        
+        total_loss += loss.item()
+        processed_batches += 1
+        pbar.set_postfix({'loss': loss.item()})
+    
+    if processed_batches == 0:
+        logger.warning(f"Epoch {epoch}: No batches processed (all videos may be corrupted)")
+        return 0.0
+    
+    avg_loss = total_loss / processed_batches
+    if skipped_batches > 0:
+        logger.warning(f"Epoch {epoch}: Skipped {skipped_batches} batches due to corrupted videos")
+    logger.info(f"Epoch {epoch} average loss: {avg_loss:.4f}")
+    return avg_loss
+
+
+class Howto100MDatasetAdapter(torch.utils.data.Dataset):
+    """
+    Adapter that wraps Howto100M_DataLoader and encodes videos/text for training.
+    
+    The Howto100M_DataLoader returns:
+    {
+        'caption': str,
+        'video': tensor of shape (81, 3, 480, 832),  # (num_frames, C, H, W), float32, [0,1]
+        'first_image': tensor of shape (3, 480, 832),
+        'video_name': str,
+        'start': float,
+        'end': float
+    }
+    
+    This adapter converts it to:
+    {
+        'video_latents': tensor,  # VAE encoded latents
+        'text_embeddings': list,  # T5 encoded text
+        'caption': str
+    }
+    """
+    
+    def __init__(self, howto100m_dataset, vae, text_encoder, device, size):
+        self.howto100m_dataset = howto100m_dataset
+        self.vae = vae
+        self.text_encoder = text_encoder
+        self.device = device
+        self.size = size  # (width, height)
+    
+    def __len__(self):
+        return len(self.howto100m_dataset)
+    
+    def __getitem__(self, idx):
+        # Get sample from Howto100M_DataLoader
+        sample = self.howto100m_dataset[idx]
+        
+        caption = sample['caption']
+        video = sample['video']  # Shape: (num_frames, C, H, W), float32, [0,1]
+        
+        # Convert video from (num_frames, C, H, W) to (C, num_frames, H, W) for VAE
+        # Video is currently (81, 3, 480, 832)
+        num_frames, C, H, W = video.shape
+        video = video.permute(1, 0, 2, 3)  # (C, num_frames, H, W)
+        
+        # Normalize video from [0, 1] to [-1, 1] for VAE
+        video = (video - 0.5) / 0.5
+        
+        # Encode video with VAE
+        try:
+            with torch.no_grad():
+                video_latents = self.vae.encode([video.to(self.device)])[0]
+        except Exception as e:
+            logger.warning(f"Failed to encode video at index {idx}: {e}")
+            return None
+        
+        # Encode caption with T5
+        # Move text encoder model to device before encoding (fixes device mismatch)
+        try:
+            with torch.no_grad():
+                self.text_encoder.model.to(self.device)
+                text_embeddings = self.text_encoder([caption], self.device)
+                # Convert to float32 (model expects float32, T5 may return bfloat16)
+                text_embeddings = [emb.float() for emb in text_embeddings]
+                # Move back to CPU to save memory (optional, but helps with memory)
+                self.text_encoder.model.cpu()
+        except Exception as e:
+            logger.warning(f"Failed to encode caption at index {idx}: {e}")
+            return None
+        
+        return {
+            'video_latents': video_latents.cpu(),
+            'text_embeddings': text_embeddings,
+            'caption': caption
+        }
+
+
+def collate_fn(batch):
+    """Collate function that filters out None values (corrupted videos)."""
+    batch = [b for b in batch if b is not None]
+    if len(batch) == 0:
+        return None
+    
+    # Stack video_latents
+    video_latents = torch.stack([item['video_latents'] for item in batch])
+    text_embeddings = [item['text_embeddings'] for item in batch]
+    captions = [item['caption'] for item in batch]
+    
+    return {
+        'video_latents': video_latents,
+        'text_embeddings': text_embeddings,
+        'caption': captions
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Fine-tune Phantom with LoRA using Howto100M_DataLoader")
+    
+    # Model args
+    parser.add_argument("--task", type=str, default="s2v-1.3B", choices=list(WAN_CONFIGS.keys()))
+    parser.add_argument("--ckpt_dir", type=str, required=True, help="Wan2.1 checkpoint directory")
+    parser.add_argument("--phantom_ckpt", type=str, required=True, help="Phantom checkpoint path")
+    
+    # Data args
+    parser.add_argument("--data_dir", type=str, required=True, help="Dataset directory containing videos/ and captions.json")
+    parser.add_argument("--batch_size", type=int, default=1, help="Batch size")
+    parser.add_argument("--num_workers", type=int, default=0, help="DataLoader workers")
+    parser.add_argument("--frame_num", type=int, default=81, help="Number of frames per video segment")
+    parser.add_argument("--size", type=str, default="832*480", help="Video size (width*height)")
+    
+    # Training args
+    parser.add_argument("--num_epochs", type=int, default=10, help="Number of epochs")
+    parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
+    parser.add_argument("--lora_rank", type=int, default=16, help="LoRA rank")
+    parser.add_argument("--lora_alpha", type=float, default=32.0, help="LoRA alpha")
+    
+    # Output args
+    parser.add_argument("--output_dir", type=str, default="./checkpoints/howto100m_lora")
+    parser.add_argument("--save_every", type=int, default=5, help="Save checkpoint every N epochs")
+    
+    # Device args
+    parser.add_argument("--gpu", type=int, default=0, help="GPU device ID")
+    
+    args = parser.parse_args()
+    
+    # Setup device
+    os.environ['CUDA_VISIBLE_DEVICES'] = str(args.gpu)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    logger.info(f"Using device: {device}")
+    
+    # Load config
+    cfg = WAN_CONFIGS[args.task]
+    size = tuple(map(int, args.size.split('*')))  # (width, height)
+    
+    # Load models
+    logger.info("Loading models...")
+    vae = WanVAE(
+        vae_pth=os.path.join(args.ckpt_dir, cfg.vae_checkpoint),
+        device=device
+    )
+    
+    text_encoder = T5EncoderModel(
+        text_len=cfg.text_len,
+        dtype=cfg.t5_dtype,
+        device=torch.device('cpu'),
+        checkpoint_path=os.path.join(args.ckpt_dir, cfg.t5_checkpoint),
+        tokenizer_path=os.path.join(args.ckpt_dir, cfg.t5_tokenizer),
+        shard_fn=None
+    )
+    
+    # Load Phantom model
+    logger.info("Loading Phantom model...")
+    model = WanModel(
+        dim=cfg.dim,
+        ffn_dim=cfg.ffn_dim,
+        freq_dim=cfg.freq_dim,
+        num_heads=cfg.num_heads,
+        num_layers=cfg.num_layers,
+        window_size=cfg.window_size,
+        qk_norm=cfg.qk_norm,
+        cross_attn_norm=cfg.cross_attn_norm,
+        eps=cfg.eps
+    )
+    
+    if args.phantom_ckpt.endswith('.pth'):
+        state = torch.load(args.phantom_ckpt, map_location=device)
+        model.load_state_dict(state, strict=False)
+        logger.info(f"Loaded Phantom checkpoint from {args.phantom_ckpt}")
+    else:
+        # Handle safetensors format (14B model)
+        try:
+            from safetensors.torch import load_file
+            state = load_file(args.phantom_ckpt)
+            model.load_state_dict(state, strict=False)
+            logger.info(f"Loaded Phantom checkpoint from {args.phantom_ckpt} (safetensors)")
+        except ImportError:
+            logger.error("safetensors not installed. Please install it: pip install safetensors")
+            sys.exit(1)
+    
+    model.eval().requires_grad_(False)
+    
+    # Move model to device first, then apply LoRA (ensures LoRA params are on correct device)
+    model.to(device)
+    
+    # Apply LoRA
+    logger.info(f"Applying LoRA (rank={args.lora_rank}, alpha={args.lora_alpha})...")
+    model = apply_lora_to_model(
+        model,
+        rank=args.lora_rank,
+        alpha=args.lora_alpha,
+        target_attention_types=['self', 'cross']
+    )
+    # Ensure all parameters (including LoRA) are on the correct device
+    model.to(device)
+    
+    # Create Howto100M_DataLoader
+    logger.info("Creating Howto100M_DataLoader...")
+    howto100m_dataset = Howto100M_DataLoader(
+        data_dir=args.data_dir,
+        frame_num=args.frame_num,
+        size=size
+    )
+    
+    if len(howto100m_dataset) == 0:
+        logger.error("No samples found in dataset! Please check your data_dir and captions.json.")
+        sys.exit(1)
+    
+    logger.info(f"Created dataset with {len(howto100m_dataset)} samples")
+    
+    # Create adapter dataset
+    dataset = Howto100MDatasetAdapter(
+        howto100m_dataset,
+        vae,
+        text_encoder,
+        device,
+        size
+    )
+    
+    # Create dataloader
+    dataloader = DataLoader(
+        dataset,
+        batch_size=args.batch_size,
+        shuffle=True,
+        num_workers=args.num_workers,
+        collate_fn=collate_fn
+    )
+    
+    # Setup training
+    optimizer = torch.optim.AdamW(
+        [p for p in model.parameters() if p.requires_grad],
+        lr=args.learning_rate,
+        weight_decay=0.01
+    )
+    
+    scheduler = FlowUniPCMultistepScheduler(
+        num_train_timesteps=cfg.num_train_timesteps,
+        shift=1,
+        use_dynamic_shifting=False
+    )
+    
+    # Calculate seq_len (same as in generate.py)
+    vae_stride = cfg.vae_stride
+    patch_size = cfg.patch_size
+    F = args.frame_num
+    target_shape = (
+        vae.model.z_dim,
+        (F - 1) // vae_stride[0] + 1,
+        size[1] // vae_stride[1],
+        size[0] // vae_stride[2]
+    )
+    seq_len = int(
+        (target_shape[2] * target_shape[3]) /
+        (patch_size[1] * patch_size[2]) *
+        target_shape[1]
+    )
+    logger.info(f"Sequence length: {seq_len}")
+    
+    # Create output directory
+    os.makedirs(args.output_dir, exist_ok=True)
+    
+    # Save training config
+    config_path = os.path.join(args.output_dir, "training_config.json")
+    with open(config_path, 'w') as f:
+        json.dump(vars(args), f, indent=2)
+    logger.info(f"Saved training config to {config_path}")
+    
+    # Training loop
+    logger.info("Starting training...")
+    for epoch in range(1, args.num_epochs + 1):
+        avg_loss = train_epoch(
+            model, dataloader, optimizer, scheduler, device, seq_len, epoch
+        )
+        
+        # Save checkpoint
+        if epoch % args.save_every == 0 or epoch == args.num_epochs:
+            checkpoint_path = os.path.join(
+                args.output_dir,
+                f"howto100m_lora_epoch_{epoch}.pth"
+            )
+            save_lora_weights(model, checkpoint_path)
+            logger.info(f"Saved checkpoint to {checkpoint_path}")
+    
+    logger.info("Training complete!")
+
+
+if __name__ == "__main__":
+    main()
+

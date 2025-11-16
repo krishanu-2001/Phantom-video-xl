@@ -36,11 +36,12 @@ class LoRALinear(nn.Module):
         self.alpha = alpha
         self.scaling = alpha / rank
         
-        # LoRA weights - initialized properly
+        # LoRA weights - initialized properly on the same device as the linear layer
+        device = next(linear_layer.parameters()).device
         self.lora_A = nn.Parameter(
-            torch.randn(rank, linear_layer.in_features) * 0.02
+            torch.randn(rank, linear_layer.in_features, device=device) * 0.02
         )
-        self.lora_B = nn.Parameter(torch.zeros(linear_layer.out_features, rank))
+        self.lora_B = nn.Parameter(torch.zeros(linear_layer.out_features, rank, device=device))
         
         # Dropout
         self.dropout = nn.Dropout(dropout) if dropout > 0.0 else nn.Identity()
