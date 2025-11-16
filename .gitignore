@@ -29,3 +29,14 @@ Wan2.1-T2V-1.3B/
 Wan2.1-I2V-14B-480P/
 Wan2.1-I2V-14B-720P/
 Phantom-Wan-1.3B/
+
+# Large files - videos and large notebooks
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+cooking_dataset/videos/
+cooking_dataset/**/*.mp4
+*.ipynb
+!examples/*.ipynb
