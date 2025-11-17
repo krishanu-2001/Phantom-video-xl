@@ -1,4 +1,4 @@
-# Phantom: Subject-Consistent Video Generation via Cross-Modal Alignment
+# Phantom: Subject-Consistent Video Generation via Cross-Modal-Alignment
 
 <div align="center">
   
