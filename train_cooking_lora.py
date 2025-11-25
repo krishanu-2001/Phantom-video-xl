@@ -8,10 +8,10 @@ Uses Youtube_DataLoader to load captions in the format:
 Usage:
     python train_cooking_lora.py \
         --task s2v-1.3B \
-        --ckpt_dir ./Wan2.1-T2V-1.3B \
-        --phantom_ckpt ./Phantom-Wan-Models/Phantom-Wan-1.3B.pth \
-        --data_dir ./cooking_dataset \
-        --captions_file captions.json \
+        --ckpt_dir /hdd1/aj/Wan2.1-T2V-1.3B \
+        --phantom_ckpt /hdd1/aj/Phantom-Wan-Models/Phantom-Wan-1.3B.pth \
+        --data_dir /hdd1/aj/cooking_32/ \
+        --captions_file caption.json \
         --output_dir ./checkpoints/cooking_lora \
         --lora_rank 16 \
         --batch_size 1 \

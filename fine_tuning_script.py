@@ -84,7 +84,7 @@ class Howto100M_DataLoader(Dataset):
         text = sample['text']
 
         # Read video segment using decord if available, otherwise fallback
-        video_path = f"{self.video_dir}/{video_name}"
+        video_path = f"{self.video_dir}/{video_name}.mp4"
 
         try:
             import decord
@@ -107,6 +107,13 @@ class Howto100M_DataLoader(Dataset):
             # Fallback: zeros
             video_segment = th.zeros(self.frame_num, 3, self.size[1], self.size[0])
             first_image = th.zeros(3, self.size[1], self.size[0])
+        
+        # print(f"video_segment shape: {video_segment.shape}")
+        # print(f"first_image: {first_image.shape}")
+        # print(f"text: {text}")
+        # print(f"video_name: {video_name}")
+        # print(f"start: {start}")
+        # print(f"end: {end}")
 
         return {
             'caption': text,

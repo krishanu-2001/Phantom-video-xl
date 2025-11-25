@@ -1,0 +1,130 @@
+_wandb:
+    value:
+        cli_version: 0.23.0
+        e:
+            r9spidebm3q5oml16cqk5dtfqyl4l3gu:
+                args:
+                    - --task
+                    - s2v-1.3B
+                    - --ckpt_dir
+                    - /hdd1/aj/Wan2.1-T2V-1.3B
+                    - --phantom_ckpt
+                    - /hdd1/aj/Phantom-Wan-Models/Phantom-Wan-1.3B.pth
+                    - --data_dir
+                    - /hdd1/aj/cooking_32
+                    - --output_dir
+                    - ./checkpoints/howto100m_lora
+                    - --lora_rank
+                    - "16"
+                    - --batch_size
+                    - "1"
+                    - --num_epochs
+                    - "10"
+                    - --learning_rate
+                    - "1e-4"
+                codePath: train_lora_howto100m.py
+                codePathLocal: train_lora_howto100m.py
+                cpu_count: 64
+                cpu_count_logical: 128
+                cudaVersion: "12.8"
+                disk:
+                    /:
+                        total: "105089261568"
+                        used: "41190465536"
+                email: agrim.jain@utexas.edu
+                executable: /home/aj38253/miniconda3/envs/vr/bin/python
+                git:
+                    commit: 788fa0ff5a994e40a1c1d4187cfbb6e24dd7b067
+                    remote: git@github.com:krishanu-2001/Phantom-video-xl.git
+                gpu: NVIDIA H100 NVL
+                gpu_count: 4
+                gpu_nvidia:
+                    - architecture: Hopper
+                      cudaCores: 16896
+                      memoryTotal: "100485038080"
+                      name: NVIDIA H100 NVL
+                      uuid: GPU-44dc3649-2c78-f651-e97a-5ec3f5b84b53
+                    - architecture: Hopper
+                      cudaCores: 16896
+                      memoryTotal: "100485038080"
+                      name: NVIDIA H100 NVL
+                      uuid: GPU-6fcef8f9-e9a3-177e-c8bf-6020510e1a83
+                    - architecture: Hopper
+                      cudaCores: 16896
+                      memoryTotal: "100485038080"
+                      name: NVIDIA H100 NVL
+                      uuid: GPU-0a0cb76c-5f6d-27dc-7077-c6443fec1a83
+                    - architecture: Hopper
+                      cudaCores: 16896
+                      memoryTotal: "100485038080"
+                      name: NVIDIA H100 NVL
+                      uuid: GPU-e9c1f802-a927-c306-d18c-e29fe73e9f45
+                host: ecen-a86552
+                memory:
+                    total: "811282116608"
+                os: Linux-6.14.0-35-generic-x86_64-with-glibc2.39
+                program: /home/aj38253/vr/Phantom-video-xl/train_lora_howto100m.py
+                python: CPython 3.14.0
+                root: ./checkpoints/howto100m_lora
+                startedAt: "2025-11-18T02:05:40.631821Z"
+                writerId: r9spidebm3q5oml16cqk5dtfqyl4l3gu
+        m: []
+        python_version: 3.14.0
+        t:
+            "1":
+                - 1
+                - 11
+                - 41
+                - 49
+                - 83
+            "2":
+                - 1
+                - 11
+                - 41
+                - 49
+                - 83
+            "3":
+                - 16
+            "4": 3.14.0
+            "5": 0.23.0
+            "6": 4.57.1
+            "12": 0.23.0
+            "13": linux-x86_64
+batch_size:
+    value: 1
+data_dir:
+    value: /hdd1/aj/cooking_32
+dataset_size:
+    value: 1887
+distributed:
+    value: false
+effective_batch_size:
+    value: 8
+frame_num:
+    value: 81
+gpu:
+    value: 0
+gradient_accumulation_steps:
+    value: 8
+learning_rate:
+    value: 0.0001
+lora_alpha:
+    value: 32
+lora_rank:
+    value: 16
+num_epochs:
+    value: 10
+num_workers:
+    value: 0
+output_dir:
+    value: ./checkpoints/howto100m_lora
+save_every:
+    value: 5
+seq_len:
+    value: 8190
+size:
+    value: 416*240
+task:
+    value: s2v-1.3B
+world_size:
+    value: 1

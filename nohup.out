@@ -1,0 +1,327 @@
+/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/model.py:28: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  @amp.autocast(enabled=False)
+/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/model.py:39: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  @amp.autocast(enabled=False)
+usage: train_lora_howto100m.py [-h]
+                               [--task {s2v-1.3B,s2v-14B,t2v-14B,t2v-1.3B,i2v-14B,t2i-14B}]
+                               --ckpt_dir CKPT_DIR --phantom_ckpt PHANTOM_CKPT
+                               --data_dir DATA_DIR [--batch_size BATCH_SIZE]
+                               [--num_workers NUM_WORKERS]
+                               [--frame_num FRAME_NUM] [--size SIZE]
+                               [--val_split VAL_SPLIT]
+                               [--train_size TRAIN_SIZE] [--val_size VAL_SIZE]
+                               [--num_epochs NUM_EPOCHS]
+                               [--learning_rate LEARNING_RATE]
+                               [--lora_rank LORA_RANK]
+                               [--lora_alpha LORA_ALPHA]
+                               [--gradient_accumulation_steps GRADIENT_ACCUMULATION_STEPS]
+                               [--val_steps VAL_STEPS]
+                               [--save_top_k SAVE_TOP_K]
+                               [--output_dir OUTPUT_DIR]
+                               [--save_every SAVE_EVERY] [--gpu GPU]
+                               [--distributed] [--world_size WORLD_SIZE]
+                               [--rank RANK] [--local_rank LOCAL_RANK]
+                               [--master_addr MASTER_ADDR]
+                               [--master_port MASTER_PORT]
+                               [--backend {nccl,gloo}]
+                               [--wandb_project WANDB_PROJECT]
+                               [--wandb_run_name WANDB_RUN_NAME]
+                               [--wandb_entity WANDB_ENTITY] [--no_wandb]
+train_lora_howto100m.py: error: the following arguments are required: --ckpt_dir, --phantom_ckpt, --data_dir
+/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/model.py:28: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  @amp.autocast(enabled=False)
+/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/model.py:39: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  @amp.autocast(enabled=False)
+INFO:__main__:Using device: cuda
+INFO:__main__:Loading models...
+INFO:root:loading /hdd1/aj/Wan2.1-T2V-1.3B/Wan2.1_VAE.pth
+INFO:root:loading /hdd1/aj/Wan2.1-T2V-1.3B/models_t5_umt5-xxl-enc-bf16.pth
+INFO:__main__:Loading Phantom model...
+INFO:__main__:Loaded Phantom checkpoint from /hdd1/aj/Phantom-Wan-Models/Phantom-Wan-1.3B.pth
+INFO:__main__:Applying LoRA (rank=128, alpha=128.0)...
+INFO:__main__:Creating Howto100M_DataLoader...
+INFO:__main__:Created Howto100M_DataLoader with 1864 samples
+INFO:__main__:Note: Dataset size is based on captions.json entries (may differ from number of video files)
+INFO:__main__:Created adapter dataset with 1864 samples
+INFO:__main__:Total dataset size: 1864 samples
+INFO:__main__:Requested: train_size=30, val_size=2
+WARNING:__main__:Requested train_size (30) + val_size (2) = 32 < total (1864). Adjusting train_size to match...
+INFO:__main__:Splitting dataset: 1862 training samples, 2 validation samples (total: 1864)
+INFO:__main__:Sequence length: 8190
+INFO:__main__:Saved training config to ./checkpoints/howto100m_lora_2/training_config.json
+wandb: Currently logged in as: agrim-jain (agrim-jain-the-university-of-texas-at-austin) to https://api.wandb.ai. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.23.0
+wandb: Run data is saved locally in ./checkpoints/howto100m_lora_2/wandb/run-20251118_202605-v6aib4uz
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run training_2
+wandb: ⭐️ View project at https://wandb.ai/agrim-jain-the-university-of-texas-at-austin/my-phantom-training
+wandb: 🚀 View run at https://wandb.ai/agrim-jain-the-university-of-texas-at-austin/my-phantom-training/runs/v6aib4uz
+INFO:__main__:Initialized wandb run: training_2
+INFO:__main__:Starting training... (effective batch size: 8)
+INFO:__main__:Validation will run every 50 steps
+INFO:__main__:Saving top 3 best models based on validation loss
+LoRA applied: 94,371,840 trainable params (6.24% of total)
+Epoch 1:   0%|          | 0/931 [00:00<?, ?it/s]/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/vae.py:651: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=self.dtype):
+/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/model.py:536: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=torch.float32):
+/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/model.py:293: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=torch.float32):
+/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/model.py:301: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=torch.float32):
+/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/model.py:308: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=torch.float32):
+/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/model.py:340: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=torch.float32):
+Epoch 1:   0%|          | 1/931 [00:17<4:36:30, 17.84s/it]Epoch 1:   0%|          | 2/931 [00:35<4:33:34, 17.67s/it]Epoch 1:   0%|          | 2/931 [00:44<5:42:41, 22.13s/it]
+Traceback (most recent call last):
+  File "/home/aj38253/vr/Phantom-video-xl/train_lora_howto100m.py", line 891, in <module>
+    main()
+    ~~~~^^
+  File "/home/aj38253/vr/Phantom-video-xl/train_lora_howto100m.py", line 859, in main
+    avg_train_loss, global_step = train_epoch(
+                                  ~~~~~~~~~~~^
+        model, train_dataloader, optimizer, scheduler, device, seq_len, epoch,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        save_top_k=args.save_top_k
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/aj38253/vr/Phantom-video-xl/train_lora_howto100m.py", line 163, in train_epoch
+    for batch_idx, batch in enumerate(pbar):
+                            ~~~~~~~~~^^^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/tqdm/std.py", line 1181, in __iter__
+    for obj in iterable:
+               ^^^^^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/utils/data/dataloader.py", line 732, in __next__
+    data = self._next_data()
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/utils/data/dataloader.py", line 788, in _next_data
+    data = self._dataset_fetcher.fetch(index)  # may raise StopIteration
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/utils/data/_utils/fetch.py", line 50, in fetch
+    data = self.dataset.__getitems__(possibly_batched_index)
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/utils/data/dataset.py", line 416, in __getitems__
+    return [self.dataset[self.indices[idx]] for idx in indices]
+            ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/home/aj38253/vr/Phantom-video-xl/train_lora_howto100m.py", line 490, in __getitem__
+    self.text_encoder.model.to(self.device)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1371, in to
+    return self._apply(convert)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 930, in _apply
+    module._apply(fn)
+    ~~~~~~~~~~~~~^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 930, in _apply
+    module._apply(fn)
+    ~~~~~~~~~~~~~^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 930, in _apply
+    module._apply(fn)
+    ~~~~~~~~~~~~~^^^^
+  [Previous line repeated 2 more times]
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 996, in _apply
+    if param_grad is not None:
+       ^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
+[1;34mwandb[0m: 
+[1;34mwandb[0m: 🚀 View run [33mtraining_2[0m at: [34m[0m
+/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/model.py:28: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  @amp.autocast(enabled=False)
+/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/model.py:39: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  @amp.autocast(enabled=False)
+INFO:__main__:Using device: cuda
+INFO:__main__:Loading models...
+INFO:root:loading /hdd1/aj/Wan2.1-T2V-1.3B/Wan2.1_VAE.pth
+Traceback (most recent call last):
+  File "/home/aj38253/vr/Phantom-video-xl/train_lora_howto100m.py", line 891, in <module>
+    main()
+    ~~~~^^
+  File "/home/aj38253/vr/Phantom-video-xl/train_lora_howto100m.py", line 589, in main
+    text_encoder = T5EncoderModel(
+        text_len=cfg.text_len,
+    ...<4 lines>...
+        shard_fn=None
+    )
+  File "/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/t5.py", line 490, in __init__
+    model = umt5_xxl(
+            ~~~~~~~~^
+        encoder_only=True,
+        ^^^^^^^^^^^^^^^^^^
+        return_tokenizer=False,
+        ^^^^^^^^^^^^^^^^^^^^^^^
+        dtype=dtype,
+        ^^^^^^^^^^^^
+        device=device).eval().requires_grad_(False)
+        ^^^^^^^^^^^^^^
+  File "/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/t5.py", line 469, in umt5_xxl
+    return _t5('umt5-xxl', **cfg)
+  File "/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/t5.py", line 442, in _t5
+    model = model_cls(**kwargs)
+  File "/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/t5.py", line 301, in __init__
+    self.apply(init_weights)
+    ~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1063, in apply
+    module.apply(fn)
+    ~~~~~~~~~~~~^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1063, in apply
+    module.apply(fn)
+    ~~~~~~~~~~~~^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1063, in apply
+    module.apply(fn)
+    ~~~~~~~~~~~~^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1064, in apply
+    fn(self)
+    ~~^^^^^^
+  File "/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/t5.py", line 38, in init_weights
+    nn.init.normal_(m.k.weight, std=m.dim**-0.5)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/init.py", line 261, in normal_
+    return torch.overrides.handle_torch_function(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        normal_, (tensor,), tensor=tensor, mean=mean, std=std, generator=generator
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/overrides.py", line 1728, in handle_torch_function
+    result = mode.__torch_function__(public_api, types, args, kwargs)
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/utils/_device.py", line 103, in __torch_function__
+    return func(*args, **kwargs)
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/init.py", line 264, in normal_
+    return _no_grad_normal_(tensor, mean, std, generator)
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/init.py", line 82, in _no_grad_normal_
+    return tensor.normal_(mean, std, generator=generator)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
+/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/model.py:28: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  @amp.autocast(enabled=False)
+/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/model.py:39: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  @amp.autocast(enabled=False)
+INFO:__main__:Using device: cuda
+INFO:__main__:Loading models...
+INFO:root:loading /hdd1/aj/Wan2.1-T2V-1.3B/Wan2.1_VAE.pth
+INFO:root:loading /hdd1/aj/Wan2.1-T2V-1.3B/models_t5_umt5-xxl-enc-bf16.pth
+INFO:__main__:Loading Phantom model...
+INFO:__main__:Loaded Phantom checkpoint from /hdd1/aj/Phantom-Wan-Models/Phantom-Wan-1.3B.pth
+INFO:__main__:Applying LoRA (rank=16, alpha=32.0)...
+INFO:__main__:Creating Howto100M_DataLoader...
+INFO:__main__:Created Howto100M_DataLoader with 1864 samples
+INFO:__main__:Note: Dataset size is based on captions.json entries (may differ from number of video files)
+INFO:__main__:Created adapter dataset with 1864 samples
+INFO:__main__:Total dataset size: 1864 samples
+INFO:__main__:Requested: train_size=30, val_size=2
+WARNING:__main__:Requested train_size (30) + val_size (2) = 32 < total (1864). Adjusting train_size to match...
+INFO:__main__:Splitting dataset: 1862 training samples, 2 validation samples (total: 1864)
+INFO:__main__:Sequence length: 8190
+INFO:__main__:Saved training config to ./checkpoints/howto100m_lora_2/training_config.json
+wandb: Currently logged in as: agrim-jain (agrim-jain-the-university-of-texas-at-austin) to https://api.wandb.ai. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.23.0
+wandb: Run data is saved locally in ./checkpoints/howto100m_lora_2/wandb/run-20251118_202846-6uv8n6az
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run training_2
+wandb: ⭐️ View project at https://wandb.ai/agrim-jain-the-university-of-texas-at-austin/my-phantom-training
+wandb: 🚀 View run at https://wandb.ai/agrim-jain-the-university-of-texas-at-austin/my-phantom-training/runs/6uv8n6az
+INFO:__main__:Initialized wandb run: training_2
+INFO:__main__:Starting training... (effective batch size: 8)
+INFO:__main__:Validation will run every 50 steps
+INFO:__main__:Saving top 3 best models based on validation loss
+LoRA applied: 11,796,480 trainable params (0.82% of total)
+Epoch 1:   0%|          | 0/931 [00:00<?, ?it/s]/home/aj38253/vr/Phantom-video-xl/phantom_wan/modules/vae.py:651: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=self.dtype):
+Epoch 1:   0%|          | 0/931 [00:04<?, ?it/s]
+Traceback (most recent call last):
+  File "/home/aj38253/vr/Phantom-video-xl/train_lora_howto100m.py", line 891, in <module>
+    main()
+    ~~~~^^
+  File "/home/aj38253/vr/Phantom-video-xl/train_lora_howto100m.py", line 859, in main
+    avg_train_loss, global_step = train_epoch(
+                                  ~~~~~~~~~~~^
+        model, train_dataloader, optimizer, scheduler, device, seq_len, epoch,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        save_top_k=args.save_top_k
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/aj38253/vr/Phantom-video-xl/train_lora_howto100m.py", line 163, in train_epoch
+    for batch_idx, batch in enumerate(pbar):
+                            ~~~~~~~~~^^^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/tqdm/std.py", line 1181, in __iter__
+    for obj in iterable:
+               ^^^^^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/utils/data/dataloader.py", line 732, in __next__
+    data = self._next_data()
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/utils/data/dataloader.py", line 788, in _next_data
+    data = self._dataset_fetcher.fetch(index)  # may raise StopIteration
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/utils/data/_utils/fetch.py", line 50, in fetch
+    data = self.dataset.__getitems__(possibly_batched_index)
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/utils/data/dataset.py", line 416, in __getitems__
+    return [self.dataset[self.indices[idx]] for idx in indices]
+            ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/home/aj38253/vr/Phantom-video-xl/train_lora_howto100m.py", line 496, in __getitem__
+    self.text_encoder.model.cpu()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1152, in cpu
+    return self._apply(lambda t: t.cpu())
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 930, in _apply
+    module._apply(fn)
+    ~~~~~~~~~~~~~^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 930, in _apply
+    module._apply(fn)
+    ~~~~~~~~~~~~~^^^^
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 930, in _apply
+    module._apply(fn)
+    ~~~~~~~~~~~~~^^^^
+  [Previous line repeated 1 more time]
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 957, in _apply
+    param_applied = fn(param)
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1152, in <lambda>
+    return self._apply(lambda t: t.cpu())
+                                 ~~~~~^^
+KeyboardInterrupt
+[1;34mwandb[0m: 
+[1;34mwandb[0m: 🚀 View run [33mtraining_2[0m at: [34m[0m
+Exception ignored in atexit callback <function _start_and_connect_service.<locals>.teardown_atexit at 0x711296298040>:
+Traceback (most recent call last):
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/wandb/sdk/lib/service/service_connection.py", line 61, in teardown_atexit
+    conn.teardown(hooks.exit_code)
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/wandb/sdk/lib/service/service_connection.py", line 238, in teardown
+    return self._proc.join()
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/wandb/sdk/lib/service/service_process.py", line 57, in join
+    return self._process.wait()
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/subprocess.py", line 1278, in wait
+WARNING:asyncio:socket.send() raised exception.
+    return self._wait(timeout=timeout)
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/subprocess.py", line 2064, in _wait
+WARNING:asyncio:socket.send() raised exception.
+    (pid, sts) = self._try_wait(0)
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/subprocess.py", line 2022, in _try_wait
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+    (pid, sts) = os.waitpid(self.pid, wait_flags)
+KeyboardInterrupt: 
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+WARNING:asyncio:socket.send() raised exception.
+Exception ignored in atexit callback <bound method finalize._exitfunc of <class 'weakref.finalize'>>:
+Traceback (most recent call last):
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/weakref.py", line 566, in _exitfunc
+    f()
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/weakref.py", line 490, in __call__
+    return info.func(*info.args, **(info.kwargs or {}))
+  File "/home/aj38253/miniconda3/envs/vr/lib/python3.14/site-packages/torch/library.py", line 462, in _del_library
+    m.reset()
+KeyboardInterrupt: 
