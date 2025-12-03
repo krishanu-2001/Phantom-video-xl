@@ -77,7 +77,7 @@ class Phantom_Wan_S2V:
         self.device = torch.device(f"cuda:{device_id}")
         self.config = config
         self.rank = rank
-        self.t5_cpu = t5_cpu
+        self.t5_cpu = False
 
         self.num_train_timesteps = config.num_train_timesteps
         self.param_dtype = config.param_dtype
