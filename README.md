@@ -1,4 +1,4 @@
-# Phantom-consistent: Cross Clip Consistent Video Generation via Ingredients as priors
+# Phantom-video-xl: Cross Clip Consistent Video Generation via Ingredients as priors
 
 ## Task
 Procedural Video Generation for Instructional Videos
