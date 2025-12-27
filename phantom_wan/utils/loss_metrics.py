@@ -107,6 +107,8 @@ def transnetv2_shot_change_score(video, ref_images):
         "shot_probability": single_pred[0]
     }
 
+
+
 def extract_last_frame(video_path, save_path=None):
     cap = cv2.VideoCapture(video_path)
 
@@ -175,4 +177,4 @@ def compute_clip_goal_consistency(video_clip_path, prompt):
 
     return similarity, probability
 
-print(compute_clip_goal_consistency("/home/aj38253/vr/identity-grpo/outputs/identity_grpo/save_video_test/vace/226_0_0_0.mp4", "slice the meat"))
+# print(compute_clip_goal_consistency("/home/aj38253/vr/identity-grpo/outputs/identity_grpo/save_video_test/vace/226_0_0_0.mp4", "slice the meat"))

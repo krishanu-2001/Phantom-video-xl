@@ -58,6 +58,8 @@ def _validate_args(args):
     # The default sampling steps are 40 for image-to-video tasks and 50 for text-to-video tasks.
     if args.sample_steps is None:
         args.sample_steps = 40 if "i2v" in args.task else 50
+    
+    args.sample_steps = 30
 
     if args.sample_shift is None:
         args.sample_shift = 5.0
@@ -106,7 +108,7 @@ def _parse_args():
     parser.add_argument(
         "--sample_fps",
         type=int,
-        default=None,
+        default=8,
         help="The fps of the generated video."
     )
     parser.add_argument(
@@ -278,7 +280,15 @@ def load_ref_images(path, size):
     return ref_images
         
 
-def generate(args):
+def generate(args, pipeline=None):
+    """
+    Generate image or video.
+    
+    Args:
+        args: Parsed arguments
+        pipeline: Optional pre-loaded pipeline. If None, models will be loaded.
+                  For looping, load once and pass the same pipeline object.
+    """
     rank = int(os.getenv("RANK", 0))
     world_size = int(os.getenv("WORLD_SIZE", 1))
     local_rank = int(os.getenv("LOCAL_RANK", 0))
@@ -336,6 +346,7 @@ def generate(args):
 
     if args.sample_fps is not None:
         cfg.sample_fps = args.sample_fps
+    
 
     logging.info(f"Generation job args: {args}")
     logging.info(f"Generation model config: {cfg}")
@@ -349,22 +360,23 @@ def generate(args):
 
         ref_images = load_ref_images(args.ref_image, SIZE_CONFIGS[args.size])
 
-        logging.info("Creating Phantom-Wan pipeline.")
-        wan_s2v = phantom_wan.Phantom_Wan_S2V(
-            config=cfg,
-            checkpoint_dir=args.ckpt_dir,
-            phantom_ckpt=args.phantom_ckpt,
-            device_id=device,
-            rank=rank,
-            t5_fsdp=args.t5_fsdp,
-            dit_fsdp=args.dit_fsdp,
-            use_usp=(args.ulysses_size > 1 or args.ring_size > 1),
-            t5_cpu=args.t5_cpu,
-        )
+        if pipeline is None:
+            logging.info("Creating Phantom-Wan pipeline.")
+            pipeline = phantom_wan.Phantom_Wan_S2V(
+                config=cfg,
+                checkpoint_dir=args.ckpt_dir,
+                phantom_ckpt=args.phantom_ckpt,
+                device_id=device,
+                rank=rank,
+                t5_fsdp=args.t5_fsdp,
+                dit_fsdp=args.dit_fsdp,
+                use_usp=(args.ulysses_size > 1 or args.ring_size > 1),
+                t5_cpu=args.t5_cpu,
+            )
 
         logging.info(
             f"Generating {'image' if 't2i' in args.task else 'video'} ...")
-        video = wan_s2v.generate(
+        video = pipeline.generate(
             args.prompt,
             ref_images,
             size=SIZE_CONFIGS[args.size],
@@ -403,21 +415,22 @@ def generate(args):
             args.prompt = input_prompt[0]
             logging.info(f"Extended prompt: {args.prompt}")
 
-        logging.info("Creating Phantom-Wan pipeline.")
-        wan_t2v = phantom_wan.WanT2V(
-            config=cfg,
-            checkpoint_dir=args.ckpt_dir,
-            device_id=device,
-            rank=rank,
-            t5_fsdp=args.t5_fsdp,
-            dit_fsdp=args.dit_fsdp,
-            use_usp=(args.ulysses_size > 1 or args.ring_size > 1),
-            t5_cpu=args.t5_cpu,
-        )
+        if pipeline is None:
+            logging.info("Creating Phantom-Wan pipeline.")
+            pipeline = phantom_wan.WanT2V(
+                config=cfg,
+                checkpoint_dir=args.ckpt_dir,
+                device_id=device,
+                rank=rank,
+                t5_fsdp=args.t5_fsdp,
+                dit_fsdp=args.dit_fsdp,
+                use_usp=(args.ulysses_size > 1 or args.ring_size > 1),
+                t5_cpu=args.t5_cpu,
+            )
 
         logging.info(
             f"Generating {'image' if 't2i' in args.task else 'video'} ...")
-        video = wan_t2v.generate(
+        video = pipeline.generate(
             args.prompt,
             size=SIZE_CONFIGS[args.size],
             frame_num=args.frame_num,
@@ -460,20 +473,21 @@ def generate(args):
             args.prompt = input_prompt[0]
             logging.info(f"Extended prompt: {args.prompt}")
 
-        logging.info("Creating WanI2V pipeline.")
-        wan_i2v = phantom_wan.WanI2V(
-            config=cfg,
-            checkpoint_dir=args.ckpt_dir,
-            device_id=device,
-            rank=rank,
-            t5_fsdp=args.t5_fsdp,
-            dit_fsdp=args.dit_fsdp,
-            use_usp=(args.ulysses_size > 1 or args.ring_size > 1),
-            t5_cpu=args.t5_cpu,
-        )
+        if pipeline is None:
+            logging.info("Creating WanI2V pipeline.")
+            pipeline = phantom_wan.WanI2V(
+                config=cfg,
+                checkpoint_dir=args.ckpt_dir,
+                device_id=device,
+                rank=rank,
+                t5_fsdp=args.t5_fsdp,
+                dit_fsdp=args.dit_fsdp,
+                use_usp=(args.ulysses_size > 1 or args.ring_size > 1),
+                t5_cpu=args.t5_cpu,
+            )
 
         logging.info("Generating video ...")
-        video = wan_i2v.generate(
+        video = pipeline.generate(
             args.prompt,
             img,
             max_area=MAX_AREA_CONFIGS[args.size],
@@ -511,8 +525,24 @@ def generate(args):
                 normalize=True,
                 value_range=(-1, 1))
     logging.info("Finished.")
+    
+    return pipeline  # Return pipeline so it can be reused in loops
 
 
 if __name__ == "__main__":
     args = _parse_args()
     generate(args)
+
+
+# Example for looping (load models once, generate multiple times):
+#
+# args = _parse_args()
+# 
+# # First call loads models and returns the pipeline
+# pipeline = generate(args)
+# 
+# # Now loop and reuse the pipeline (fast - no reloading!)
+# for i in range(10):
+#     args.prompt = f"Your prompt {i}"
+#     args.save_file = f"output_{i}.mp4"
+#     generate(args, pipeline=pipeline)  # Reuse same pipeline

@@ -27,6 +27,7 @@ import torch.cuda.amp as amp
 import torch.distributed as dist
 from tqdm import tqdm
 import torchvision.transforms.functional as TF
+from safetensors.torch import load_file
 
 from .distributed.fsdp import shard_model
 from .modules.model import WanModel
@@ -35,6 +36,50 @@ from .modules.vae import WanVAE
 from .utils.fm_solvers import (FlowDPMSolverMultistepScheduler,
                                get_sampling_sigmas, retrieve_timesteps)
 from .utils.fm_solvers_unipc import FlowUniPCMultistepScheduler
+
+
+class LoRALinear(torch.nn.Module):
+    def __init__(self, linear_layer, r=8, alpha=1.0):
+        super().__init__()
+
+        self.linear = linear_layer
+        self.r = r
+        self.alpha = alpha
+
+        # LoRA low-rank matrices
+        self.lora_A = torch.nn.Parameter(
+            torch.zeros((r, linear_layer.in_features))
+        )
+        self.lora_B = torch.nn.Parameter(
+            torch.zeros((linear_layer.out_features, r))
+        )
+
+        torch.nn.init.kaiming_uniform_(self.lora_A, a=5**0.5)
+        torch.nn.init.zeros_(self.lora_B)
+
+        # scale
+        self.scaling = alpha / r
+
+    def forward(self, x):
+        base = self.linear(x)
+        lora_out = (x @ self.lora_A.t()) @ self.lora_B.t()
+        return base + self.scaling * lora_out
+
+
+def add_lora_to_wan(model, r=8, alpha=1.0):
+    for name, module in model.named_modules():
+        if isinstance(module, torch.nn.Linear):
+            # Replace with LoRALinear wrapper
+            parent = model
+            name_parts = name.split('.')
+
+            for p in name_parts[:-1]:
+                parent = getattr(parent, p)
+
+            child_name = name_parts[-1]
+            setattr(parent, child_name, LoRALinear(getattr(parent, child_name), r=r, alpha=alpha))
+
+    return model
 
 
 class Phantom_Wan_S2V:
@@ -50,6 +95,7 @@ class Phantom_Wan_S2V:
         dit_fsdp=False,
         use_usp=False,
         t5_cpu=False,
+        use_lora=False,
     ):
         r"""
         Initializes the Wan text-to-video generation model components.
@@ -73,11 +119,14 @@ class Phantom_Wan_S2V:
                 Enable distribution strategy of USP.
             t5_cpu (`bool`, *optional*, defaults to False):
                 Whether to place T5 model on CPU. Only works without t5_fsdp.
+            use_lora (`bool`, *optional*, defaults to False):
+                Whether to enable LoRA adapters loaded from `adapter_model.safetensors`.
         """
         self.device = torch.device(f"cuda:{device_id}")
         self.config = config
         self.rank = rank
         self.t5_cpu = False
+        self.use_lora = use_lora
 
         self.num_train_timesteps = config.num_train_timesteps
         self.param_dtype = config.param_dtype
@@ -113,7 +162,6 @@ class Phantom_Wan_S2V:
             logging.info(f"loading state dict.")
             self.model.load_state_dict(state, strict=False)
         else:
-            from safetensors.torch import load_file
             import json
             def load_custom_sharded_weights(model_dir, base_name, device="cpu"):
                 index_path = f"{model_dir}/{base_name}.safetensors.index.json"
@@ -130,6 +178,18 @@ class Phantom_Wan_S2V:
                 return state_dict
             state = load_custom_sharded_weights(phantom_ckpt, 'Phantom_Wan_14B', self.device)
             self.model.load_state_dict(state, strict=False)
+
+        # Optionally add LoRA adapters
+        if self.use_lora:
+            self.model = add_lora_to_wan(self.model, r=8, alpha=1.0)
+            lora_ckpt = os.path.join(checkpoint_dir, "adapter_model.safetensors")
+            logging.info(f"Loading LoRA from {lora_ckpt}")
+
+            if lora_ckpt is not None and os.path.exists(lora_ckpt):
+                logging.info("Loading LoRA weights from safetensors.")
+                lora_state = load_file(lora_ckpt)
+                self.model.load_state_dict(lora_state, strict=False)
+
         self.model.eval().requires_grad_(False)
 
         if use_usp:
